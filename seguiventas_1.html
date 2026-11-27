@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SeguiVentas</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#f2f6f6;--surface:#fff;--ink:#14232b;--muted:#5b6d76;--line:#d7e1e3;--accent:#0f766e;--on:#fff;--warn:#92400e;--warnbg:#fef3c7;--okbg:#dcf3ef;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d171b;--surface:#16232a;--ink:#e8f1f3;--muted:#92a7af;--line:#27383f;--accent:#2dd4bf;--on:#06201c;--warn:#fbbf24;--warnbg:#3a2e0b;--okbg:#10332f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d171b;--surface:#16232a;--ink:#e8f1f3;--muted:#92a7af;--line:#27383f;--accent:#2dd4bf;--on:#06201c;--warn:#fbbf24;--warnbg:#3a2e0b;--okbg:#10332f;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.45 "Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1280px;margin:0 auto;padding:20px 16px 40px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between}
+h1{margin:0;font-size:34px;font-weight:800;letter-spacing:-.02em}
+.sub{margin:2px 0 0;color:var(--muted)}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:8px 12px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.primary{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:600}
+.actions{display:flex;gap:8px}
+.stats{display:flex;flex-wrap:wrap;gap:0;margin:20px 0 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden}
+.stat{flex:1 1 180px;padding:14px 18px;border-right:1px solid var(--line)}
+.stat:last-child{border-right:0}
+.stat span{display:block;color:var(--muted);font-size:13px}
+.stat b{font-size:24px;font-weight:800}
+.stat.alert b{color:var(--warn)}
+.bar{margin:8px 0 14px;color:var(--muted)}
+.bar input{margin-right:6px;accent-color:var(--accent)}
+#board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(250px,1fr);gap:12px;overflow-x:auto;padding-bottom:8px}
+.col{background:color-mix(in srgb,var(--line) 35%,transparent);border-radius:12px;padding:10px;min-height:140px}
+.col h2{margin:2px 4px 10px;font-size:15px;font-weight:600;display:flex;justify-content:space-between}
+.col h2 small{color:var(--muted);font-weight:400}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
+.top{display:flex;justify-content:space-between;gap:8px}
+.val{color:var(--accent);font-weight:600;white-space:nowrap}
+.co,.meta{color:var(--muted);font-size:13px}
+.badge{display:inline-block;margin:6px 0 2px;padding:2px 8px;border-radius:99px;font-size:12px;background:var(--okbg)}
+.badge.due{background:var(--warnbg);color:var(--warn);font-weight:600}
+.note{margin:6px 0 0;font-size:13px}
+.row{display:flex;gap:6px;margin-top:8px}
+.row button{padding:4px 10px;font-size:13px}
+.row .done{flex:1}
+.empty{color:var(--muted);font-size:13px;padding:6px 4px}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);width:min(460px,92vw);padding:20px}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h3{margin:0 0 12px}
+label.f{display:block;margin-bottom:10px;font-size:13px;color:var(--muted)}
+.f input,.f select,.f textarea{display:block;width:100%;margin-top:3px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dlgact{display:flex;gap:8px;justify-content:space-between;margin-top:6px}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div><h1>SeguiVentas</h1><p class="sub">Tus clientes potenciales y sus seguimientos, en una sola pantalla.</p></div>
+  <div class="actions"><button id="csv">Copiar CSV</button><button id="add" class="primary">Nuevo contacto</button></div>
+</header>
+<section class="stats" aria-label="Resumen">
+  <div class="stat"><span>En juego</span><b id="s1">$0</b></div>
+  <div class="stat"><span>Ganado</span><b id="s2">$0</b></div>
+  <div class="stat" id="s3box"><span>Seguimientos para hoy o vencidos</span><b id="s3">0</b></div>
+</section>
+<div class="bar"><label><input type="checkbox" id="onlyDue">Mostrar solo seguimientos pendientes</label></div>
+<main id="board"></main>
+</div>
+
+<dialog id="dlg">
+  <h3 id="dt">Nuevo contacto</h3>
+  <label class="f">Nombre<input id="fn" autocomplete="off"></label>
+  <label class="f">Empresa<input id="fe" autocomplete="off"></label>
+  <div class="two">
+    <label class="f">Valor del trato (USD)<input id="fv" type="number" min="0" step="50"></label>
+    <label class="f">Próximo seguimiento<input id="ff" type="date"></label>
+  </div>
+  <label class="f">Etapa<select id="fs"></select></label>
+  <label class="f">Notas<textarea id="fo" rows="3"></textarea></label>
+  <div class="dlgact">
+    <button id="del" style="display:none">Borrar</button>
+    <span style="flex:1"></span>
+    <button id="cancel">Cancelar</button>
+    <button id="save" class="primary">Guardar</button>
+  </div>
+</dialog>
+<div id="toast" role="status"></div>
+
+<script>
+var KEY="seguiventas:v1";
+var ST=[["nuevo","Nuevo"],["contactado","Contactado"],["propuesta","Propuesta enviada"],["ganado","Ganado"],["perdido","Perdido"]];
+var money=new Intl.NumberFormat("es",{style:"currency",currency:"USD",maximumFractionDigits:0});
+function iso(d){var o=new Date(d.getTime()-d.getTimezoneOffset()*6e4);return o.toISOString().slice(0,10)}
+function plus(n){var d=new Date();d.setDate(d.getDate()+n);return iso(d)}
+function uid(){return Math.random().toString(36).slice(2,10)}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function seed(){return[
+ {id:uid(),n:"Laura Gómez",e:"Clínica Dental Sonrisa",v:3500,f:plus(0),s:"contactado",o:"Pidió ver casos de éxito.",t:2},
+ {id:uid(),n:"Carlos Rivas",e:"Rivas Logística",v:8000,f:plus(2),s:"propuesta",o:"Propuesta enviada, decide el viernes.",t:4},
+ {id:uid(),n:"Ana Torres",e:"Estudio Torres",v:2400,f:plus(-1),s:"nuevo",o:"",t:0},
+ {id:uid(),n:"Pedro Salas",e:"Salas & Co.",v:5000,f:"",s:"ganado",o:"Cerrado, inicia en enero.",t:6}]}
+function load(){try{var s=localStorage.getItem(KEY);if(s)return JSON.parse(s)}catch(e){}return seed()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){}}
+var items=load(),editing=null,delArmed=false;
+function fmt(f){return new Date(f+"T00:00").toLocaleDateString("es",{day:"numeric",month:"short"})}
+function active(x){return x.s!=="ganado"&&x.s!=="perdido"}
+function isDue(x){return active(x)&&x.f&&x.f<=iso(new Date())}
+function toast(m){var t=document.getElementById("toast");t.textContent=m;t.classList.add("on");setTimeout(function(){t.classList.remove("on")},1800)}
+
+function render(){
+  var only=document.getElementById("onlyDue").checked,today=iso(new Date()),html="";
+  ST.forEach(function(st,i){
+    var list=items.filter(function(x){return x.s===st[0]&&(!only||isDue(x))});
+    var total=list.reduce(function(a,x){return a+(+x.v||0)},0);
+    html+='<section class="col" aria-label="'+st[1]+'"><h2>'+st[1]+'<small>'+list.length+(total?" · "+money.format(total):"")+'</small></h2>';
+    if(!list.length)html+='<div class="empty">'+(only?"Nada pendiente aquí.":"Sin contactos en esta etapa.")+'</div>';
+    list.sort(function(a,b){return (a.f||"9")>(b.f||"9")?1:-1}).forEach(function(x){
+      var b="";
+      if(active(x)&&x.f){b=x.f<today?'<span class="badge due">Vencido el '+fmt(x.f)+'</span>':x.f===today?'<span class="badge due">Seguimiento hoy</span>':'<span class="badge">Seguimiento: '+fmt(x.f)+'</span>'}
+      html+='<article class="card" data-id="'+x.id+'"><div class="top"><strong>'+esc(x.n)+'</strong><span class="val">'+money.format(+x.v||0)+'</span></div>'
+        +'<div class="co">'+esc(x.e)+'</div>'+b+'<div class="meta">'+(x.t||0)+' contactos realizados</div>'
+        +(x.o?'<p class="note">'+esc(x.o)+'</p>':'')+'<div class="row">'
+        +(i>0&&i<4?'<button data-a="prev" aria-label="Mover a la etapa anterior">‹</button>':'')
+        +(active(x)?'<button class="done" data-a="done">Hice seguimiento (+3 días)</button>':'')
+        +(i<3?'<button data-a="next" aria-label="Mover a la siguiente etapa">›</button>':'')+'</div></article>';
+    });
+    html+='</section>';
+  });
+  document.getElementById("board").innerHTML=html;
+  var play=0,won=0,due=0;
+  items.forEach(function(x){if(active(x))play+=+x.v||0;if(x.s==="ganado")won+=+x.v||0;if(isDue(x))due++});
+  document.getElementById("s1").textContent=money.format(play);
+  document.getElementById("s2").textContent=money.format(won);
+  document.getElementById("s3").textContent=due;
+  document.getElementById("s3box").classList.toggle("alert",due>0);
+}
+function find(id){return items.filter(function(x){return x.id===id})[0]}
+
+document.getElementById("board").addEventListener("click",function(e){
+  var card=e.target.closest(".card");if(!card)return;
+  var x=find(card.dataset.id),btn=e.target.closest("button");
+  if(!btn){openDlg(x);return}
+  var idx=ST.map(function(s){return s[0]}).indexOf(x.s),a=btn.dataset.a;
+  if(a==="next"){x.s=ST[idx+1][0];if(!active(x))x.f=""}
+  if(a==="prev")x.s=ST[idx-1][0];
+  if(a==="done"){x.t=(x.t||0)+1;x.f=plus(3);toast("Registrado. Próximo seguimiento en 3 días.")}
+  save();render();
+});
+document.getElementById("onlyDue").addEventListener("change",render);
+
+var dlg=document.getElementById("dlg"),sel=document.getElementById("fs");
+sel.innerHTML=ST.map(function(s){return'<option value="'+s[0]+'">'+s[1]+'</option>'}).join("");
+function openDlg(x){
+  editing=x||null;delArmed=false;
+  document.getElementById("dt").textContent=x?"Editar contacto":"Nuevo contacto";
+  document.getElementById("fn").value=x?x.n:"";
+  document.getElementById("fe").value=x?x.e:"";
+  document.getElementById("fv").value=x?x.v:"";
+  document.getElementById("ff").value=x?x.f:plus(2);
+  sel.value=x?x.s:"nuevo";
+  document.getElementById("fo").value=x?x.o:"";
+  var d=document.getElementById("del");d.style.display=x?"":"none";d.textContent="Borrar";
+  if(dlg.showModal)dlg.showModal();else dlg.setAttribute("open","");
+  document.getElementById("fn").focus();
+}
+function closeDlg(){if(dlg.close)dlg.close();else dlg.removeAttribute("open")}
+document.getElementById("add").onclick=function(){openDlg(null)};
+document.getElementById("cancel").onclick=closeDlg;
+document.getElementById("save").onclick=function(){
+  var n=document.getElementById("fn").value.trim();
+  if(!n){toast("Escribe el nombre del contacto.");document.getElementById("fn").focus();return}
+  var s=sel.value,data={n:n,e:document.getElementById("fe").value.trim(),v:+document.getElementById("fv").value||0,
+    f:(s==="ganado"||s==="perdido")?"":document.getElementById("ff").value,s:s,o:document.getElementById("fo").value.trim()};
+  if(editing){for(var k in data)editing[k]=data[k]}else{data.id=uid();data.t=0;items.push(data)}
+  save();render();closeDlg();toast("Guardado.");
+};
+document.getElementById("del").onclick=function(){
+  if(!delArmed){delArmed=true;this.textContent="Confirmar borrado";return}
+  items=items.filter(function(x){return x!==editing});save();render();closeDlg();toast("Contacto borrado.");
+};
+document.getElementById("csv").onclick=function(){
+  var rows=[["Nombre","Empresa","Valor","Etapa","Proximo seguimiento","Contactos","Notas"]].concat(items.map(function(x){
+    return[x.n,x.e,x.v,ST.filter(function(s){return s[0]===x.s})[0][1],x.f,x.t||0,x.o]}));
+  var txt=rows.map(function(r){return r.map(function(c){return'"'+String(c==null?"":c).replace(/"/g,'""')+'"'}).join(",")}).join("\n");
+  function fallback(){var t=document.createElement("textarea");t.value=txt;document.body.appendChild(t);t.select();try{document.execCommand("copy");toast("CSV copiado. Pégalo en Excel o Google Sheets.")}catch(e){toast("No se pudo copiar.")}t.remove()}
+  try{navigator.clipboard.writeText(txt).then(function(){toast("CSV copiado. Pégalo en Excel o Google Sheets.")},fallback)}catch(e){fallback()}
+};
+render();
+</script>
+</body>
+</html>
